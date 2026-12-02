@@ -1,4 +1,7 @@
-// Starts the Python API (Flask + SQLite) and the Expo app with one command: npm start
+// One command for everything: `npm start`
+// 1) installs the Python dependencies if they are missing (Flask),
+// 2) starts the local API (app.py -> creates database.db automatically),
+// 3) starts the Expo app.
 const { spawn, spawnSync } = require('child_process');
 const path = require('path');
 
@@ -14,17 +17,37 @@ function findPython() {
   return null;
 }
 
+function hasFlask(python) {
+  return spawnSync(python, ['-c', 'import flask, werkzeug'], { stdio: 'ignore' }).status === 0;
+}
+
+function installDeps(python) {
+  console.log('[api] Instalando dependências Python (requirements.txt)...');
+  // Plain install first; then the variants some systems (Termux, Debian) require.
+  const attempts = [
+    [],
+    ['--user'],
+    ['--break-system-packages'],
+    ['--user', '--break-system-packages'],
+  ];
+  for (const extra of attempts) {
+    spawnSync(python, ['-m', 'pip', 'install', '-q', ...extra, '-r', 'requirements.txt'], {
+      cwd: root,
+      stdio: 'inherit',
+    });
+    if (hasFlask(python)) return true;
+  }
+  return false;
+}
+
 const python = findPython();
 let api = null;
 
 if (!python) {
-  console.error('[api] Python não encontrado. Instale Python 3 para usar o login.');
+  console.error('[api] Python 3 não encontrado. No Termux: pkg install python');
+} else if (!hasFlask(python) && !installDeps(python)) {
+  console.error('[api] Não foi possível instalar o Flask. Rode manualmente: pip install -r requirements.txt');
 } else {
-  const hasFlask = spawnSync(python, ['-c', 'import flask, werkzeug'], { stdio: 'ignore' }).status === 0;
-  if (!hasFlask) {
-    console.log('[api] Instalando dependências Python (requirements.txt)...');
-    spawnSync(python, ['-m', 'pip', 'install', '-q', '-r', 'requirements.txt'], { cwd: root, stdio: 'inherit' });
-  }
   api = spawn(python, ['app.py'], { cwd: root, stdio: 'inherit' });
   api.on('exit', (code) => console.log(`[api] encerrado (${code})`));
 }

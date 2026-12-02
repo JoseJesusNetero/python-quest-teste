@@ -3,7 +3,7 @@ import { Alert } from 'react-native';
 export const LESSON_XP = 100;
 
 /**
- * Adds XP to the signed-in user's profile in Supabase.
+ * Adds XP to the signed-in user's profile in the local SQLite database.
  * Failures are shown with an Alert and never block the lesson's local unlock.
  */
 export async function awardLessonXp(

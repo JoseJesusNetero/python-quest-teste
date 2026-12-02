@@ -1,33 +1,35 @@
-<!-- genvibe-memory covers:bVYXSobkQO3BGGPh -->
+<!-- genvibe-memory covers:OuihVtmYYhWoFatV -->
 ## What this app is
-- Python Quest, an Expo Router app. The user’s latest target repository is `https://github.com/JoseJesusNetero/python-quest-teste`; the existing memory records the earlier clone as `https://github.com/JoseJesusNetero/python-quest-fork.git`.
+- Python Quest, an Expo Router app. Target repository: `https://github.com/JoseJesusNetero/python-quest-teste`; earlier clone: `https://github.com/JoseJesusNetero/python-quest-fork.git`.
 
 ## Working (confirmed)
 - TypeScript check completed with exit code 0: `npx tsc --noEmit -p .` (check: command exit 0).
-- Page `/` passed a crash check with no crash or failed backend request (check: crash check on `/`).
-- After the latest change, page `/` passed a crash check with no crash or failed backend request (check: crash check on `/`).
+- Page `/` passed a crash check with no crash or failed backend request, including after the latest changes (check: crash check on `/`).
+- Latest backend/database test commands, including a test using `DATABASE_PATH=/tmp/pq_test.db`, exited 0 (check: backend/database/API commands exited 0).
 
 ## Claimed, not yet confirmed
-- Repository import into `/home/project`: agent reports 46 files plus 24 image/binary assets; earlier count was 38 files plus 21 assets.
-- Setup attempted with `npm install` and `npm run start`; app launch not confirmed.
-- Earlier agent claims: Supabase auth, profiles, route guard, login/signup, profile logout, and +100 XP on correct answers for lessons 1–5. Real Supabase behavior was untested.
-- Earlier agent claims: confirmation notices, Portuguese auth errors, resend countdown, confirmation callback, and Supabase migrations. Database changes were not confirmed; latest TypeScript check failed with exit 2.
-- Latest request is to replace cloud authentication with a Python Flask or FastAPI backend and local SQLite. Agent claims `app.py` creates `database.db` at the project root, with user, email-token, and session tables; `requirements.txt` installs dependencies.
-- Agent claims registration validates matching password fields and duplicate emails, passwords use `werkzeug.security` hashes, login distinguishes missing email, incorrect password, and unconfirmed email, and confirmation tokens are stored in SQLite. Email delivery is claimed conditional on `SMTP_HOST`; otherwise the link is printed in the terminal and offered through a UI button.
-- Agent reports connecting the app to the backend and adding a start command. Files reported changed: `app.py`, `requirements.txt`, `scripts/start.js`, `metro.config.js`, `src/lib/api.ts`, `src/context/AuthContext.tsx`, `src/lib/authErrors.ts`, `src/lib/supabase.ts`, `src/lib/authLink.ts`, `supabase`, `.env`, `package.json`, `src/app/(tabs)/profile.jsx`, `src/app/login.tsx`. Implementation not functionally confirmed.
+- Latest repository import into `/home/project`: agent reports 57 files plus 24 image/binary assets.
+- Setup attempted with `npm install` and `npm run start`; app launch is not confirmed.
+- Agent claims Python Flask backend in `app.py` creates `database.db` at the project root and manages `users`, `profiles`, `xp_events`, `sessions`, `email_tokens`, and `email_outbox`; older databases are migrated.
+- Agent claims Supabase code, keys, `.env`, and `supabase/` were removed; accounts, profiles, XP, and sessions are stored locally. Removal is unconfirmed.
+- Agent claims SQL errors and malformed requests return JSON in Portuguese and write failures roll back.
+- Earlier agent claims: registration validates matching password fields and duplicate emails; passwords use `werkzeug.security` hashes; login distinguishes missing email, incorrect password, and unconfirmed email; confirmation tokens are stored in SQLite. Email delivery was described as conditional on `SMTP_HOST`, otherwise printing a link in the terminal and offering it through a UI button. Latest implementation status is unconfirmed.
+- Latest reported changed files: `app.py`, `src/lib/supabase.ts`, `src/lib/authLink.ts`, `supabase`, `.env`, `database.db`, `.gitignore`, `src/lib/progress.ts`, `scripts/start.js`, `README.md`.
+- Earlier Supabase auth/profile/route-guard/login/signup/logout and lesson 1–5 XP changes were claimed; real Supabase behavior was untested and the latest request supersedes that backend approach.
+- Profile progress was described as assuming 500 XP per level; unconfirmed.
 
 ## Open bugs
 —
 
 ## Design
 - Login/signup described as navy and gold.
-- Earlier agent says profile progress assumes 500 XP per level; latest status unconfirmed.
 
 ## Structure
-- Expo Router app; reported backend entry point `app.py`, dependencies `requirements.txt`, and startup script `scripts/start.js`.
-- Earlier Supabase migration paths: `supabase/migrations/python_quest_schema.sql` and `supabase/migrations/email_registered_fn.sql`; latest agent reports changes to `supabase` but exact removal is unconfirmed.
+- Expo Router app; reported Python backend entry point `app.py`, dependencies `requirements.txt`, startup script `scripts/start.js`.
+- Earlier migration paths: `supabase/migrations/python_quest_schema.sql` and `supabase/migrations/email_registered_fn.sql`; latest agent claims the `supabase/` folder was removed, unconfirmed.
 
 ## User preferences & rules
-- Latest request: remove external cloud services such as Supabase from authentication; use a locally managed SQLite database and Python backend (Flask or FastAPI), automatically creating a database file at the project root.
+- Use a Python backend (Flask or FastAPI) and native local SQLite; automatically create the database file at the project root on first startup.
+- Remove external cloud services such as Supabase from authentication and persistence.
 - Registration must validate that the two password fields match.
-- Earlier requests: real Supabase authentication, dynamic user profile, placeholders, `AuthProvider`, login/signup, route protection, profile data, logout, lesson XP syncing, clear email-confirmation notices, warning before confirmation, and automatic login after confirmation.
+- Earlier requests: dynamic user profile, placeholders, `AuthProvider`, login/signup, route protection, profile data, logout, lesson XP syncing, clear email-confirmation notices, warning before confirmation, and automatic login after confirmation.

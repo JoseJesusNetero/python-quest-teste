@@ -33,6 +33,12 @@ yarn-error.*
 # local env files
 .env*.local
 
+# local SQLite database (created automatically by app.py)
+database.db
+database.db-*
+__pycache__/
+*.pyc
+
 # typescript
 *.tsbuildinfo
 

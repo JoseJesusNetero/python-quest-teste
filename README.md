@@ -1,56 +1,49 @@
-# Welcome to your Expo app 👋
+# Python Quest
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+App de aprendizado de Python (Expo + React Native) com backend local em **Python (Flask) + SQLite**.
+Nenhum serviço de nuvem é usado: contas, perfis, XP e sessões ficam no arquivo `database.db`, criado
+automaticamente na raiz do projeto na primeira execução.
 
-## Get started
+## Rodar (PC, Termux no celular/tablet)
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Requisitos: Node.js e Python 3 (no Termux: `pkg install nodejs python git`).
 
 ```bash
-npm run reset-project
+git clone https://github.com/JoseJesusNetero/python-quest-teste.git
+cd python-quest-teste
+npm install
+npm start
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+`npm start` instala o Flask (se faltar), inicia a API em `http://localhost:5055` (cria `database.db` com todas
+as tabelas) e inicia o Expo. Abra no navegador (tecla `w`) ou no Expo Go.
 
-### Other setup steps
+Para rodar só a API: `python app.py`.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Banco de dados (SQLite)
 
-## Learn more
+| Tabela         | Conteúdo                                        |
+| -------------- | ----------------------------------------------- |
+| `users`        | e-mail, hash da senha, e-mail confirmado        |
+| `profiles`     | nome de usuário, XP, estrelas, nível            |
+| `xp_events`    | histórico de XP ganho                           |
+| `sessions`     | sessões de login (token, expiração)             |
+| `email_tokens` | tokens de confirmação de e-mail                 |
+| `email_outbox` | e-mails simulados (modo de teste, sem SMTP)     |
 
-To learn more about developing your project with Expo, look at the following resources:
+## Segurança e erros
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+- Senhas com hash `werkzeug.security` (pbkdf2).
+- Cadastro exige senha e confirmação iguais; e-mail duplicado retorna "E-mail já cadastrado".
+- Login informa "E-mail não cadastrado", "Senha incorreta" ou "e-mail não confirmado".
+- Toda chamada SQL tem `try/except`; o cliente sempre recebe um JSON com mensagem clara.
 
-## Join the community
+## E-mail de confirmação
 
-Join our community of developers creating universal apps.
+O token é gravado no SQLite. Sem SMTP, o link é **impresso no terminal**, aparece no app como botão
+"Modo de teste local" e fica em `GET /api/dev/outbox`. Para enviar e-mail de verdade defina
+`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` e `SMTP_FROM` antes de iniciar.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## API em outro endereço
+
+Defina `EXPO_PUBLIC_API_URL=http://IP:5055` antes de `npm start` (por padrão o app detecta o IP do Expo).
