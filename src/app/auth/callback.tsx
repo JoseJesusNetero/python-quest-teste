@@ -50,7 +50,7 @@ export default function AuthCallback() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#102D52', alignItems: 'center', justifyContent: 'center', padding: 24 },
+  root: { flex: 1, backgroundColor: '#0A192F', alignItems: 'center', justifyContent: 'center', padding: 24 },
   box: { width: '100%', maxWidth: 400, alignItems: 'center' },
   title: { color: '#FFFFFF', fontSize: 22, fontWeight: '900', textAlign: 'center' },
   text: { color: '#D6E5F5', fontSize: 15, lineHeight: 22, textAlign: 'center', marginTop: 10 },

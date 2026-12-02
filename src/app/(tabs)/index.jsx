@@ -1,5 +1,7 @@
 
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback } from 'react';
+import { useAuth } from '@/context/AuthContext';
 import {
     Pressable,
     ScrollView,
@@ -11,6 +13,18 @@ import {
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { profile, refreshProfile } = useAuth();
+
+  // Same shared state as the Profile tab: always shows the saved XP
+  useFocusEffect(
+    useCallback(() => {
+      refreshProfile();
+    }, [refreshProfile])
+  );
+
+  const xp = profile?.xp ?? 0;
+  const stars = profile?.stars ?? 0;
+  const level = profile?.level ?? 1;
 
   return (
     <View style={styles.container}>
@@ -25,7 +39,7 @@ export default function HomeScreen() {
           </View>
 
           <View style={styles.coins}>
-            <Text style={styles.coinText}>🪙 000</Text>
+            <Text style={styles.coinText}>⭐ {xp} XP</Text>
           </View>
         </View>
 
@@ -63,13 +77,13 @@ export default function HomeScreen() {
 
           <View style={styles.statCard}>
             <Text style={styles.statEmoji}>⭐</Text>
-            <Text style={styles.statNumber}>0</Text>
+            <Text style={styles.statNumber}>{stars}</Text>
             <Text style={styles.statLabel}>Estrelas</Text>
           </View>
 
           <View style={styles.statCard}>
             <Text style={styles.statEmoji}>🎮</Text>
-            <Text style={styles.statNumber}>1</Text>
+            <Text style={styles.statNumber}>{level}</Text>
             <Text style={styles.statLabel}>Nível</Text>
           </View>
         </View>
@@ -104,7 +118,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#102D52',
+    backgroundColor: '#0A192F',
   },
   content: {
     padding: 20,
@@ -128,7 +142,7 @@ const styles = StyleSheet.create({
     marginTop: 5,
   },
   coins: {
-    backgroundColor: '#244A76',
+    backgroundColor: '#102542',
     padding: 10,
     borderRadius: 15,
   },
@@ -137,12 +151,12 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   hero: {
-    backgroundColor: '#23568B',
+    backgroundColor: '#102542',
     borderRadius: 25,
     padding: 22,
     alignItems: 'center',
     borderWidth: 2,
-    borderColor: '#477FB4',
+    borderColor: '#1D3557',
   },
   heroEmoji: {
     fontSize: 85,
@@ -193,7 +207,7 @@ const styles = StyleSheet.create({
   },
   statCard: {
     flex: 1,
-    backgroundColor: '#23568B',
+    backgroundColor: '#102542',
     paddingVertical: 15,
     borderRadius: 17,
     alignItems: 'center',

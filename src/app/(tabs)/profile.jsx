@@ -1,5 +1,6 @@
 
-import { useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -17,6 +18,13 @@ const XP_PER_LEVEL = 500;
 export default function Profile() {
   const { user, profile, profileLoading, refreshProfile, signOut } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
+
+  // Every time the tab is opened, re-sync with the database (also covers other devices)
+  useFocusEffect(
+    useCallback(() => {
+      refreshProfile();
+    }, [refreshProfile])
+  );
 
   const handleLogout = async () => {
     setSigningOut(true);
@@ -46,7 +54,12 @@ export default function Profile() {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>Meu Perfil</Text>
+      <View style={styles.topBar}>
+        <Text style={styles.title}>Meu Perfil</Text>
+        <View style={styles.xpPill} accessibilityLabel={`XP total: ${xp}`}>
+          <Text style={styles.xpPillText}>⭐ {xp} XP</Text>
+        </View>
+      </View>
 
       <View style={styles.hero}>
         <View style={styles.avatar}>
@@ -109,10 +122,20 @@ export default function Profile() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#102D52' },
+  container: { flex: 1, backgroundColor: '#0A192F' },
   center: { alignItems: 'center', justifyContent: 'center' },
   content: { padding: 20, paddingTop: 60, paddingBottom: 40, width: '100%', maxWidth: 560, alignSelf: 'center' },
+  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   title: { color: '#FFD34E', fontSize: 25, fontWeight: '900' },
+  xpPill: {
+    backgroundColor: '#102542',
+    borderRadius: 999,
+    borderWidth: 1.5,
+    borderColor: '#FFD34E',
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+  },
+  xpPillText: { color: '#FFD34E', fontSize: 15, fontWeight: '900' },
   hero: { alignItems: 'center', marginTop: 28 },
   avatar: {
     width: 96,
@@ -122,23 +145,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 4,
-    borderColor: '#23568B',
+    borderColor: '#102542',
   },
-  avatarText: { color: '#102D52', fontSize: 42, fontWeight: '900' },
+  avatarText: { color: '#0A192F', fontSize: 42, fontWeight: '900' },
   name: { color: '#FFFFFF', fontSize: 22, fontWeight: 'bold', marginTop: 14 },
   email: { color: '#A9B5C7', fontSize: 14, marginTop: 4 },
-  levelCard: { backgroundColor: '#23568B', padding: 20, borderRadius: 20, marginTop: 28 },
+  levelCard: { backgroundColor: '#102542', padding: 20, borderRadius: 20, marginTop: 28 },
   levelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   levelLabel: { color: '#FFD34E', fontSize: 16, fontWeight: '900', letterSpacing: 0.5 },
   levelXp: { color: '#D6E5F5', fontSize: 14, fontWeight: 'bold' },
-  track: { height: 12, backgroundColor: '#071A30', borderRadius: 6, marginTop: 14, overflow: 'hidden' },
+  track: { height: 12, backgroundColor: '#050E1D', borderRadius: 6, marginTop: 14, overflow: 'hidden' },
   fill: { height: '100%', backgroundColor: '#FFD34E', borderRadius: 6 },
   levelHint: { color: '#D6E5F5', fontSize: 13, marginTop: 12 },
   stats: { flexDirection: 'row', gap: 12, marginTop: 16 },
-  stat: { flex: 1, backgroundColor: '#183D70', borderRadius: 16, paddingVertical: 18, alignItems: 'center' },
+  stat: { flex: 1, backgroundColor: '#102542', borderRadius: 16, paddingVertical: 18, alignItems: 'center' },
   statValue: { color: '#FFFFFF', fontSize: 26, fontWeight: '900' },
   statLabel: { color: '#A9B5C7', fontSize: 11, fontWeight: 'bold', letterSpacing: 0.6, marginTop: 4 },
-  retry: { marginTop: 16, padding: 14, borderRadius: 12, backgroundColor: '#183D70' },
+  retry: { marginTop: 16, padding: 14, borderRadius: 12, backgroundColor: '#102542' },
   retryText: { color: '#FFD34E', textAlign: 'center', fontSize: 13, fontWeight: 'bold' },
   logout: {
     marginTop: 32,

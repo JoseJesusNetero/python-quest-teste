@@ -5,7 +5,7 @@ const config = getDefaultConfig(__dirname);
 
 const API_PORT = Number(process.env.API_PORT || 5055);
 
-// On web the app calls /api/* on its own origin; forward it to the local Flask API.
+// On web the app calls /api/* on its own origin; forward it to the local Spring Boot API.
 config.server = {
   ...config.server,
   enhanceMiddleware: (middleware) => (req, res, next) => {
@@ -19,7 +19,7 @@ config.server = {
     );
     proxy.on('error', () => {
       res.writeHead(502, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ error: 'api_offline', message: 'Servidor local indisponível. Inicie com: python app.py' }));
+      res.end(JSON.stringify({ error: 'api_offline', message: 'Servidor local indisponível. Inicie com: npm run api' }));
     });
     req.pipe(proxy);
   },

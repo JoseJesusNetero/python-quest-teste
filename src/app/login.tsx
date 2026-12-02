@@ -95,6 +95,8 @@ export default function Login() {
     const mail = email.trim();
     if (isSignup && username.trim().length < 3) {
       found.username = 'Escolha um nome de usuário com pelo menos 3 caracteres.';
+    } else if (isSignup && username.trim().length > 30) {
+      found.username = 'O nome de usuário pode ter no máximo 30 caracteres.';
     }
     if (!mail) found.email = 'Digite seu e-mail.';
     else if (!EMAIL_PATTERN.test(mail)) found.email = 'E-mail inválido. Exemplo: voce@email.com';
@@ -127,6 +129,7 @@ export default function Login() {
       password,
       confirm_password: confirmPassword,
     });
+    if (res.auto_confirmed) return; // session already started, the route guard opens the app
     goToConfirmation({ email: mail, password, reason: 'signup', devToken: res.dev_token });
     setConfirmPassword('');
   };
@@ -501,17 +504,17 @@ export default function Login() {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: '#102D52' },
+  flex: { flex: 1, backgroundColor: '#0A192F' },
   scroll: { flexGrow: 1, justifyContent: 'center', padding: 20, paddingVertical: 48 },
   shell: { width: '100%', maxWidth: 440, alignSelf: 'center' },
-  brand: { marginBottom: 26 },
+  brand: { marginBottom: 26, alignItems: 'center' },
   codeWindow: {
-    backgroundColor: '#071A30',
+    backgroundColor: '#050E1D',
     borderRadius: 14,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#2B4F7C',
-    alignSelf: 'flex-start',
+    borderColor: '#1D3557',
+    alignSelf: 'center',
     marginBottom: 22,
   },
   dots: { flexDirection: 'row', gap: 6, marginBottom: 12 },
@@ -520,16 +523,16 @@ const styles = StyleSheet.create({
   codeFn: { color: '#FFD34E' },
   codePunct: { color: '#D6E5F5' },
   codeStr: { color: '#72E6A1' },
-  title: { color: '#FFFFFF', fontSize: 34, fontWeight: '900', letterSpacing: -0.5 },
-  subtitle: { color: '#D6E5F5', fontSize: 15, marginTop: 6, lineHeight: 22 },
+  title: { color: '#FFFFFF', fontSize: 34, fontWeight: '900', letterSpacing: -0.5, textAlign: 'center' },
+  subtitle: { color: '#D6E5F5', fontSize: 15, marginTop: 6, lineHeight: 22, textAlign: 'center' },
   card: {
-    backgroundColor: '#23568B',
+    backgroundColor: '#102542',
     borderRadius: 20,
     padding: 20,
   },
   tabs: {
     flexDirection: 'row',
-    backgroundColor: '#183D70',
+    backgroundColor: '#0A192F',
     borderRadius: 12,
     padding: 4,
     marginBottom: 20,
@@ -541,14 +544,14 @@ const styles = StyleSheet.create({
   field: { marginBottom: 16 },
   label: { color: '#D6E5F5', fontSize: 13, fontWeight: 'bold', marginBottom: 8 },
   input: {
-    backgroundColor: '#071A30',
+    backgroundColor: '#050E1D',
     color: '#FFFFFF',
     borderRadius: 12,
     paddingHorizontal: 15,
     height: 52,
     fontSize: 16,
     borderWidth: 1.5,
-    borderColor: '#4779AA',
+    borderColor: '#1D3557',
   },
   inputFocused: { borderColor: '#FFD34E' },
   inputError: { borderColor: '#FF8585' },
@@ -591,7 +594,7 @@ const styles = StyleSheet.create({
   switchText: { color: '#D6E5F5', fontSize: 14 },
   switchLink: { color: '#FFD34E', fontWeight: 'bold' },
   devBox: {
-    backgroundColor: '#071A30',
+    backgroundColor: '#050E1D',
     borderRadius: 12,
     borderWidth: 1.5,
     borderColor: '#72E6A1',
@@ -604,7 +607,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#071A30',
+    backgroundColor: '#050E1D',
     borderWidth: 2,
     borderColor: '#FFD34E',
     alignItems: 'center',

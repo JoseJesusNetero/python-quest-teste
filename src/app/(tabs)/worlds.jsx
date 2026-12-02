@@ -102,7 +102,7 @@ export default function Worlds() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#102D52',
+    backgroundColor: '#0A192F',
     padding: 20,
     paddingTop: 60,
   },
@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
     marginBottom: 25,
   },
   card: {
-    backgroundColor: '#23568B',
+    backgroundColor: '#102542',
     padding: 16,
     borderRadius: 16,
     flexDirection: 'row',

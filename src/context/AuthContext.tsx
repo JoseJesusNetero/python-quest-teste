@@ -24,7 +24,11 @@ export type RegisterResult = {
   email_sent: boolean;
   dev_confirm_url?: string;
   dev_token?: string;
+  /** true when the server confirmed the account right away (local auto-confirm mode) */
+  auto_confirmed?: boolean;
 };
+
+export type XpResult = { profile: Profile; awarded: boolean };
 
 type AuthContextValue = {
   session: string | null;
@@ -35,7 +39,8 @@ type AuthContextValue = {
   linkError: string | null;
   clearLinkError: () => void;
   refreshProfile: () => Promise<void>;
-  addXp: (amount: number) => Promise<Profile | null>;
+  /** Sends the XP to the API and updates the shared state right away (optimistic, then confirmed by the server). */
+  addXp: (amount: number, source?: string) => Promise<XpResult>;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (data: {
     username: string;
@@ -49,6 +54,16 @@ type AuthContextValue = {
 };
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+
+const XP_PER_LEVEL = 500;
+
+const toProfile = (u: ApiUser): Profile => ({
+  id: u.id,
+  username: u.username,
+  xp: u.xp,
+  stars: u.stars,
+  level: u.level,
+});
 
 const redirectTo = () => Linking.createURL('/auth/callback');
 
@@ -132,8 +147,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signUp = useCallback<AuthContextValue['signUp']>(
-    (data) => api<RegisterResult>('/register', { body: { ...data, redirect_to: redirectTo() } }),
-    []
+    async (data) => {
+      const res = await api<RegisterResult & { token?: string; user?: ApiUser }>('/register', {
+        body: { ...data, redirect_to: redirectTo() },
+      });
+      // Local auto-confirm mode: the account is ready, start the session immediately
+      if (res.auto_confirmed && res.token && res.user) await startSession(res.token, res.user);
+      return res;
+    },
+    [startSession]
   );
 
   const resend = useCallback(
@@ -160,17 +182,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [session]);
 
   const addXp = useCallback(
-    async (amount: number) => {
-      const { user: u } = await api<{ user: ApiUser }>('/xp', { body: { amount }, token: session });
-      setUser(u);
-      return u;
+    async (amount: number, source?: string): Promise<XpResult> => {
+      if (!session) throw new ApiError('unauthorized', 'Sessão expirada. Entre novamente.', 401);
+
+      // 1) Optimistic: the counters (home + profile) move immediately
+      const snapshot: { user: ApiUser | null } = { user: null };
+      setUser((prev) => {
+        snapshot.user = prev;
+        if (!prev) return prev;
+        const xp = prev.xp + amount;
+        return { ...prev, xp, stars: prev.stars + 1, level: Math.floor(xp / XP_PER_LEVEL) + 1 };
+      });
+
+      try {
+        // 2) The API persists it in the database and answers with the real profile
+        const res = await api<{ user: ApiUser; awarded?: boolean }>('/xp', {
+          body: { amount, source },
+          token: session,
+        });
+        setUser(res.user); // 3) the server value wins (also undoes the optimistic bump if already awarded)
+        return { profile: toProfile(res.user), awarded: res.awarded !== false };
+      } catch (e) {
+        setUser(snapshot.user); // roll back, nothing was saved
+        throw e;
+      }
     },
     [session]
   );
 
-  const profile: Profile | null = user
-    ? { id: user.id, username: user.username, xp: user.xp, stars: user.stars, level: user.level }
-    : null;
+  const profile: Profile | null = user ? toProfile(user) : null;
 
   const value = useMemo(
     () => ({

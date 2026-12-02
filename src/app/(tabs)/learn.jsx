@@ -28,12 +28,12 @@ export default function Learn() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#102D52', padding: 20, paddingTop: 60 },
+  container: { flex: 1, backgroundColor: '#0A192F', padding: 20, paddingTop: 60 },
   title: { color: '#FFD34E', fontSize: 25, fontWeight: '900' },
   text: { color: '#FFFFFF', fontSize: 15, marginTop: 15, lineHeight: 23 },
-  card: { backgroundColor: '#23568B', padding: 20, borderRadius: 20, marginTop: 25 },
+  card: { backgroundColor: '#102542', padding: 20, borderRadius: 20, marginTop: 25 },
   heading: { color: '#FFD34E', fontSize: 20, fontWeight: 'bold' },
-  code: { backgroundColor: '#101B2B', padding: 18, borderRadius: 12, marginTop: 20 },
+  code: { backgroundColor: '#050E1D', padding: 18, borderRadius: 12, marginTop: 20 },
   codeText: { color: '#8FE3A0', fontSize: 16, fontWeight: 'bold' },
   result: { color: '#8FE3A0', fontSize: 19, fontWeight: 'bold', marginTop: 18 },
 });

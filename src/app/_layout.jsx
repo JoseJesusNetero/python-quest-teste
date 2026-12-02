@@ -72,10 +72,10 @@ export default function RootLayout() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#102D52' },
+  root: { flex: 1, backgroundColor: '#0A192F' },
   splash: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: '#102D52',
+    backgroundColor: '#0A192F',
     alignItems: 'center',
     justifyContent: 'center',
   },

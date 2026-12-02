@@ -33,11 +33,11 @@ yarn-error.*
 # local env files
 .env*.local
 
-# local SQLite database (created automatically by app.py)
-database.db
-database.db-*
-__pycache__/
-*.pyc
+# Spring Boot backend: build output and the local H2 database (created on first start)
+backend/target/
+backend/data/
+*.mv.db
+*.trace.db
 
 # typescript
 *.tsbuildinfo

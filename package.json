@@ -34,7 +34,7 @@
   },
   "scripts": {
     "start": "node scripts/start.js",
-    "api": "python app.py",
+    "api": "node scripts/start.js --api-only",
     "expo": "expo start",
     "reset-project": "node ./scripts/reset-project.js",
     "android": "expo start --android",

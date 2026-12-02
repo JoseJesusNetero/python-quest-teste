@@ -41,7 +41,7 @@ export default function Lesson4() {
           '🎉 Excelente! Você aprendeu a utilizar loops em Python!'
         );
         setCompleted(true);
-        await awardLessonXp(addXp);
+        await awardLessonXp(addXp, 'lesson4');
       } catch (error) {
         setFeedback(
           'Não foi possível salvar seu progresso. Tente novamente.'
@@ -212,7 +212,7 @@ export default function Lesson4() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#102D52',
+    backgroundColor: '#0A192F',
   },
   content: {
     padding: 20,
@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
     marginBottom: 25,
   },
   card: {
-    backgroundColor: '#23568B',
+    backgroundColor: '#102542',
     padding: 20,
     borderRadius: 18,
     marginBottom: 20,
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   example: {
-    backgroundColor: '#183D70',
+    backgroundColor: '#102542',
     padding: 20,
     borderRadius: 18,
     marginBottom: 20,
@@ -267,7 +267,7 @@ const styles = StyleSheet.create({
     marginBottom: 15,
   },
   code: {
-    backgroundColor: '#071A30',
+    backgroundColor: '#050E1D',
     padding: 18,
     borderRadius: 12,
   },
@@ -301,7 +301,7 @@ const styles = StyleSheet.create({
     lineHeight: 27,
   },
   input: {
-    backgroundColor: '#071A30',
+    backgroundColor: '#050E1D',
     color: '#FFFFFF',
     borderRadius: 12,
     padding: 15,
@@ -309,7 +309,7 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
     fontSize: 15,
     borderWidth: 1,
-    borderColor: '#4779AA',
+    borderColor: '#1D3557',
   },
   button: {
     backgroundColor: '#F6B93B',
@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
     color: '#FF8585',
   },
   reward: {
-    backgroundColor: '#23568B',
+    backgroundColor: '#102542',
     padding: 22,
     borderRadius: 18,
     alignItems: 'center',

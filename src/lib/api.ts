@@ -29,7 +29,7 @@ export class ApiError extends Error {
 
 function baseUrl(): string {
   if (process.env.EXPO_PUBLIC_API_URL) return process.env.EXPO_PUBLIC_API_URL;
-  // Web: same origin, forwarded to Flask by metro.config.js
+  // Web: same origin, forwarded to the Spring Boot API by metro.config.js
   if (Platform.OS === 'web') return '';
   // Native: the machine running Expo also runs the API
   const hostUri = Constants.expoConfig?.hostUri ?? '';
@@ -58,7 +58,7 @@ export async function api<T = any>(
       body: options.body ? JSON.stringify(options.body) : undefined,
     });
   } catch {
-    throw new ApiError('network', 'Sem conexão com o servidor local. Inicie com "npm start" (ou python app.py).', 0);
+    throw new ApiError('network', 'Sem conexão com o servidor local. Inicie o backend Spring Boot com "npm start" (ou "npm run api").', 0);
   }
   let data: any = null;
   try {
