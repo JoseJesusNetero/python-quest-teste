@@ -1,4 +1,3 @@
-import * as Linking from 'expo-linking';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   ActivityIndicator,
@@ -13,36 +12,37 @@ import {
 } from 'react-native';
 
 import { useAuth } from '@/context/AuthContext';
-import { EMAIL_PATTERN, mapAuthError, type AuthField, type MappedAuthError } from '@/lib/authErrors';
-import { AUTH_CALLBACK_PATH } from '@/lib/authLink';
-import { supabase } from '@/lib/supabase';
+import { EMAIL_PATTERN, type AuthField } from '@/lib/authErrors';
+import { ApiError } from '@/lib/api';
 
 type Mode = 'login' | 'signup';
 type FieldErrors = Partial<Record<AuthField, string>>;
 type Banner = { type: 'error' | 'warning' | 'success'; text: string } | null;
-type Pending = { email: string; password: string; reason: 'signup' | 'login' } | null;
+type Pending = {
+  email: string;
+  password: string;
+  reason: 'signup' | 'login';
+  devToken?: string;
+} | null;
+type MappedAuthError = { field?: AuthField; message: string };
 
 const RESEND_COOLDOWN = 30;
 
-// Wrong e-mail vs wrong password: Supabase answers both with "invalid credentials".
-// We ask the database (rpc `email_registered`) which one it was. Returns null if unavailable.
-async function isEmailRegistered(email: string): Promise<boolean | null> {
-  try {
-    const { data, error } = await supabase.rpc('email_registered', { p_email: email });
-    if (error || typeof data !== 'boolean') return null;
-    return data;
-  } catch {
-    return null;
+const mapAuthError = (err: unknown): MappedAuthError => {
+  if (err instanceof ApiError) {
+    return { field: (err.field as AuthField | null) ?? undefined, message: err.message };
   }
-}
+  return { message: 'Algo deu errado. Tente novamente em instantes.' };
+};
 
 export default function Login() {
-  const { linkError, clearLinkError } = useAuth();
+  const { linkError, clearLinkError, signIn, signUp, resend: resendApi, confirmToken } = useAuth();
 
   const [mode, setMode] = useState<Mode>('login');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [focused, setFocused] = useState<string | null>(null);
@@ -56,7 +56,6 @@ export default function Login() {
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   const isSignup = mode === 'signup';
-  const redirectTo = Linking.createURL(AUTH_CALLBACK_PATH);
 
   // A failed confirmation link sends the user here with the reason
   useEffect(() => {
@@ -101,6 +100,7 @@ export default function Login() {
     else if (!EMAIL_PATTERN.test(mail)) found.email = 'E-mail inválido. Exemplo: voce@email.com';
     if (!password) found.password = 'Digite sua senha.';
     else if (isSignup && password.length < 6) found.password = 'A senha precisa ter pelo menos 6 caracteres.';
+    if (isSignup && !found.password && confirmPassword !== password) found.confirm = 'As senhas não coincidem.';
     return found;
   };
 
@@ -116,60 +116,38 @@ export default function Login() {
     setCooldown(RESEND_COOLDOWN);
     setPassword('');
     setUsername('');
+    setConfirmPassword('');
     setShowPassword(false);
   };
 
   const doSignup = async (mail: string) => {
-    const { data, error } = await supabase.auth.signUp({
+    const res = await signUp({
+      username: username.trim(),
       email: mail,
       password,
-      options: { data: { username: username.trim() }, emailRedirectTo: redirectTo },
+      confirm_password: confirmPassword,
     });
-    if (error) {
-      showMapped(mapAuthError(error));
-      return;
-    }
-    // With e-mail confirmation on, an existing e-mail comes back with no identities
-    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-      setErrors({ email: 'Este e-mail já está cadastrado. Toque em "Entrar" para acessar sua conta.' });
-      return;
-    }
-    // No session = the account is waiting for e-mail confirmation
-    if (!data.session) goToConfirmation({ email: mail, password, reason: 'signup' });
-    // With a session the route guard takes the user to the app.
+    goToConfirmation({ email: mail, password, reason: 'signup', devToken: res.dev_token });
+    setConfirmPassword('');
   };
 
   const doLogin = async (mail: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email: mail, password });
-    if (!error) return; // the route guard takes the user to the app
-
-    const mapped = mapAuthError(error);
-
-    if (mapped.kind === 'unconfirmed') {
-      goToConfirmation({ email: mail, password, reason: 'login' });
-      setBanner({ type: 'warning', text: mapped.message });
-      return;
-    }
-
-    if (mapped.kind === 'invalid_credentials') {
-      const registered = await isEmailRegistered(mail);
-      if (registered === false) {
-        setErrors({ email: 'Email não cadastrado. Confira o e-mail ou crie uma conta.' });
-      } else if (registered === true) {
-        setErrors({ password: 'Senha incorreta, tente novamente.' });
+    try {
+      await signIn(mail, password); // the route guard takes the user to the app
+    } catch (err) {
+      if (err instanceof ApiError && err.code === 'email_not_confirmed') {
+        goToConfirmation({ email: mail, password, reason: 'login' });
+        setBanner({ type: 'warning', text: err.message });
+        return;
+      }
+      if (err instanceof ApiError && err.code === 'wrong_password') {
+        setErrors({ password: err.message });
         setPassword('');
         passwordRef.current?.focus();
-      } else {
-        setBanner({
-          type: 'error',
-          text: 'E-mail não cadastrado ou senha incorreta. Confira os dados e tente novamente.',
-        });
-        setPassword('');
+        return;
       }
-      return;
+      throw err;
     }
-
-    showMapped(mapped);
   };
 
   const submit = async () => {
@@ -199,24 +177,17 @@ export default function Login() {
     setLoading(true);
     setBanner(null);
     try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: pending.email,
-        password: pending.password,
-      });
-      if (error) {
-        const mapped = mapAuthError(error);
-        if (mapped.kind === 'unconfirmed') {
-          setBanner({
-            type: 'warning',
-            text: 'Ainda não recebemos sua confirmação. Abra o e-mail que enviamos e clique no link.',
-          });
-        } else {
-          setBanner({ type: 'error', text: mapped.message });
-        }
-      }
+      await signIn(pending.email, pending.password);
       // on success the route guard takes the user to the app
     } catch (err) {
-      setBanner({ type: 'error', text: mapAuthError(err).message });
+      if (err instanceof ApiError && err.code === 'email_not_confirmed') {
+        setBanner({
+          type: 'warning',
+          text: 'Ainda não recebemos sua confirmação. Abra o e-mail que enviamos e clique no link.',
+        });
+      } else {
+        setBanner({ type: 'error', text: mapAuthError(err).message });
+      }
     } finally {
       setLoading(false);
     }
@@ -227,17 +198,10 @@ export default function Login() {
     setResending(true);
     setBanner(null);
     try {
-      const { error } = await supabase.auth.resend({
-        type: 'signup',
-        email: pending.email,
-        options: { emailRedirectTo: redirectTo },
-      });
-      if (error) {
-        setBanner({ type: 'error', text: mapAuthError(error).message });
-      } else {
-        setBanner({ type: 'success', text: 'Novo e-mail de confirmação enviado. Confira sua caixa de entrada.' });
-        setCooldown(RESEND_COOLDOWN);
-      }
+      const res = await resendApi(pending.email);
+      setPending({ ...pending, devToken: res.dev_token });
+      setBanner({ type: 'success', text: 'Novo e-mail de confirmação enviado. Confira sua caixa de entrada.' });
+      setCooldown(RESEND_COOLDOWN);
     } catch (err) {
       setBanner({ type: 'error', text: mapAuthError(err).message });
     } finally {
@@ -339,6 +303,19 @@ export default function Login() {
               </Text>
 
               {renderBanner()}
+
+              {!!pending.devToken && (
+                <TouchableOpacity
+                  style={styles.devBox}
+                  activeOpacity={0.85}
+                  onPress={() => confirmToken(pending.devToken as string).catch((e) => setBanner({ type: 'error', text: mapAuthError(e).message }))}
+                >
+                  <Text style={styles.devTitle}>MODO DE TESTE LOCAL</Text>
+                  <Text style={styles.devText}>
+                    Sem SMTP configurado, o e-mail é simulado. Toque aqui para abrir o link de confirmação.
+                  </Text>
+                </TouchableOpacity>
+              )}
 
               <TouchableOpacity
                 style={[styles.button, loading && styles.buttonDisabled]}
@@ -470,6 +447,28 @@ export default function Login() {
                 {!!errors.password && <Text style={styles.fieldError}>{errors.password}</Text>}
               </View>
 
+              {isSignup && (
+                <View style={styles.field}>
+                  <Text style={styles.label}>Confirmar senha</Text>
+                  <TextInput
+                    style={inputStyle('confirm')}
+                    placeholder="Repita a senha"
+                    placeholderTextColor="#7F96B3"
+                    value={confirmPassword}
+                    onChangeText={setField('confirm', setConfirmPassword)}
+                    onFocus={() => setFocused('confirm')}
+                    onBlur={() => setFocused(null)}
+                    secureTextEntry={!showPassword}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    returnKeyType="go"
+                    onSubmitEditing={submit}
+                    editable={!loading}
+                  />
+                  {!!errors.confirm && <Text style={styles.fieldError}>{errors.confirm}</Text>}
+                </View>
+              )}
+
               <TouchableOpacity
                 style={[styles.button, loading && styles.buttonDisabled]}
                 onPress={submit}
@@ -591,6 +590,16 @@ const styles = StyleSheet.create({
   switch: { alignItems: 'center', paddingTop: 18, paddingBottom: 4 },
   switchText: { color: '#D6E5F5', fontSize: 14 },
   switchLink: { color: '#FFD34E', fontWeight: 'bold' },
+  devBox: {
+    backgroundColor: '#071A30',
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: '#72E6A1',
+    padding: 14,
+    marginBottom: 16,
+  },
+  devTitle: { color: '#72E6A1', fontSize: 11, fontWeight: '900', letterSpacing: 0.6, marginBottom: 4 },
+  devText: { color: '#D6E5F5', fontSize: 13, lineHeight: 19 },
   mailBadge: {
     width: 56,
     height: 56,

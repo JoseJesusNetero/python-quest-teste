@@ -1,6 +1,4 @@
-import type { Session, User } from '@supabase/supabase-js';
 import * as Linking from 'expo-linking';
-import { Platform } from 'react-native';
 import {
   createContext,
   useCallback,
@@ -11,20 +9,26 @@ import {
   type ReactNode,
 } from 'react';
 
-import { handleAuthUrl } from '@/lib/authLink';
-import { supabase } from '@/lib/supabase';
+import { api, ApiError, tokenStore, type ApiUser } from '@/lib/api';
 
 export type Profile = {
-  id: string;
+  id: number;
   username: string;
   xp: number;
   stars: number;
   level: number;
 };
 
+export type RegisterResult = {
+  email: string;
+  email_sent: boolean;
+  dev_confirm_url?: string;
+  dev_token?: string;
+};
+
 type AuthContextValue = {
-  session: Session | null;
-  user: User | null;
+  session: string | null;
+  user: ApiUser | null;
   profile: Profile | null;
   loading: boolean;
   profileLoading: boolean;
@@ -32,86 +36,141 @@ type AuthContextValue = {
   clearLinkError: () => void;
   refreshProfile: () => Promise<void>;
   addXp: (amount: number) => Promise<Profile | null>;
+  signIn: (email: string, password: string) => Promise<void>;
+  signUp: (data: {
+    username: string;
+    email: string;
+    password: string;
+    confirm_password: string;
+  }) => Promise<RegisterResult>;
+  resend: (email: string) => Promise<RegisterResult>;
+  confirmToken: (token: string) => Promise<void>;
+  signOut: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
+const redirectTo = () => Linking.createURL('/auth/callback');
+
+function tokenFromUrl(url: string | null): string | null {
+  if (!url || !/auth\/callback/.test(url)) return null;
+  const m = url.match(/[?&]token=([^&#]+)/);
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
-  const [profile, setProfile] = useState<Profile | null>(null);
+  const [session, setSession] = useState<string | null>(null);
+  const [user, setUser] = useState<ApiUser | null>(null);
   const [loading, setLoading] = useState(true);
-  const [profileLoading, setProfileLoading] = useState(false);
   const [linkError, setLinkError] = useState<string | null>(null);
 
   const clearLinkError = useCallback(() => setLinkError(null), []);
 
-  // Confirmation e-mail link: starts the session automatically (no credentials needed).
+  const startSession = useCallback(async (token: string, u: ApiUser) => {
+    await tokenStore.set(token);
+    setUser(u);
+    setSession(token);
+  }, []);
+
+  // Restore a saved session on launch
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const token = await tokenStore.get();
+      if (token) {
+        try {
+          const { user: u } = await api<{ user: ApiUser }>('/me', { token });
+          if (active) {
+            setUser(u);
+            setSession(token);
+          }
+        } catch (e) {
+          if (e instanceof ApiError && e.status === 401) await tokenStore.clear();
+        }
+      }
+      if (active) setLoading(false);
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const confirmToken = useCallback(
+    async (token: string) => {
+      const res = await api<{ token: string; user: ApiUser }>('/confirm', { body: { token } });
+      await startSession(res.token, res.user); // automatic login
+    },
+    [startSession]
+  );
+
+  // Confirmation link (web URL or deep link): confirm and log in automatically
   useEffect(() => {
     let active = true;
     const run = async (url: string | null) => {
-      if (!url) return;
-      const result = await handleAuthUrl(url);
-      if (active && result.error) setLinkError(result.error);
+      const token = tokenFromUrl(url);
+      if (!token) return;
+      try {
+        await confirmToken(token);
+      } catch (e) {
+        if (active) setLinkError(e instanceof Error ? e.message : 'Não foi possível confirmar o e-mail.');
+      }
     };
-
-    if (Platform.OS === 'web') {
-      if (typeof window !== 'undefined') run(window.location.href);
-      return () => {
-        active = false;
-      };
-    }
-
     Linking.getInitialURL().then(run);
     const sub = Linking.addEventListener('url', (e) => run(e.url));
     return () => {
       active = false;
       sub.remove();
     };
-  }, []);
+  }, [confirmToken]);
 
-  const user = session?.user ?? null;
-  const userId = user?.id;
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      const res = await api<{ token: string; user: ApiUser }>('/login', { body: { email, password } });
+      await startSession(res.token, res.user);
+    },
+    [startSession]
+  );
 
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setLoading(false);
-    });
+  const signUp = useCallback<AuthContextValue['signUp']>(
+    (data) => api<RegisterResult>('/register', { body: { ...data, redirect_to: redirectTo() } }),
+    []
+  );
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
-      setSession(next);
-      setLoading(false);
-    });
+  const resend = useCallback(
+    (email: string) => api<RegisterResult>('/resend', { body: { email, redirect_to: redirectTo() } }),
+    []
+  );
 
-    return () => listener.subscription.unsubscribe();
-  }, []);
+  const signOut = useCallback(async () => {
+    const token = session;
+    await tokenStore.clear();
+    setSession(null);
+    setUser(null);
+    if (token) api('/logout', { method: 'POST', body: {}, token }).catch(() => {});
+  }, [session]);
 
   const refreshProfile = useCallback(async () => {
-    if (!userId) {
-      setProfile(null);
-      return;
+    if (!session) return;
+    try {
+      const { user: u } = await api<{ user: ApiUser }>('/me', { token: session });
+      setUser(u);
+    } catch {
+      /* keep the cached profile */
     }
-    setProfileLoading(true);
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('id, username, xp, stars, level')
-      .eq('id', userId)
-      .maybeSingle();
-    if (!error) setProfile(data as Profile | null);
-    setProfileLoading(false);
-  }, [userId]);
+  }, [session]);
 
-  useEffect(() => {
-    refreshProfile();
-  }, [refreshProfile]);
+  const addXp = useCallback(
+    async (amount: number) => {
+      const { user: u } = await api<{ user: ApiUser }>('/xp', { body: { amount }, token: session });
+      setUser(u);
+      return u;
+    },
+    [session]
+  );
 
-  const addXp = useCallback(async (amount: number) => {
-    const { data, error } = await supabase.rpc('add_xp', { amount });
-    if (error) throw error;
-    const next = (data as Profile | null) ?? null;
-    if (next) setProfile(next);
-    return next;
-  }, []);
+  const profile: Profile | null = user
+    ? { id: user.id, username: user.username, xp: user.xp, stars: user.stars, level: user.level }
+    : null;
 
   const value = useMemo(
     () => ({
@@ -119,13 +178,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       profile,
       loading,
-      profileLoading,
+      profileLoading: false,
       linkError,
       clearLinkError,
       refreshProfile,
       addXp,
+      signIn,
+      signUp,
+      resend,
+      confirmToken,
+      signOut,
     }),
-    [session, user, profile, loading, profileLoading, linkError, clearLinkError, refreshProfile, addXp]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [session, user, loading, linkError, clearLinkError, refreshProfile, addXp, signIn, signUp, resend, confirmToken, signOut]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -11,18 +11,18 @@ import {
 } from 'react-native';
 
 import { useAuth } from '@/context/AuthContext';
-import { supabase } from '@/lib/supabase';
 
 const XP_PER_LEVEL = 500;
 
 export default function Profile() {
-  const { user, profile, profileLoading, refreshProfile } = useAuth();
+  const { user, profile, profileLoading, refreshProfile, signOut } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
 
   const handleLogout = async () => {
     setSigningOut(true);
-    const { error } = await supabase.auth.signOut();
-    if (error) {
+    try {
+      await signOut();
+    } catch (error) {
       setSigningOut(false);
       Alert.alert('Não foi possível sair', error.message);
     }
@@ -37,7 +37,7 @@ export default function Profile() {
     );
   }
 
-  const username = profile?.username ?? user?.user_metadata?.username ?? 'Pequeno Programador';
+  const username = profile?.username ?? 'Pequeno Programador';
   const xp = profile?.xp ?? 0;
   const stars = profile?.stars ?? 0;
   const level = profile?.level ?? 1;

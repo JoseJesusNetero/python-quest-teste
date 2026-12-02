@@ -1,39 +1,33 @@
-<!-- genvibe-memory covers:RkXBHchcP5eXpsod -->
+<!-- genvibe-memory covers:bVYXSobkQO3BGGPh -->
 ## What this app is
-- Python Quest, an Expo Router app cloned from `https://github.com/JoseJesusNetero/python-quest-fork.git`.
+- Python Quest, an Expo Router app. The user’s latest target repository is `https://github.com/JoseJesusNetero/python-quest-teste`; the existing memory records the earlier clone as `https://github.com/JoseJesusNetero/python-quest-fork.git`.
 
 ## Working (confirmed)
 - TypeScript check completed with exit code 0: `npx tsc --noEmit -p .` (check: command exit 0).
 - Page `/` passed a crash check with no crash or failed backend request (check: crash check on `/`).
+- After the latest change, page `/` passed a crash check with no crash or failed backend request (check: crash check on `/`).
 
 ## Claimed, not yet confirmed
 - Repository import into `/home/project`: agent reports 46 files plus 24 image/binary assets; earlier count was 38 files plus 21 assets.
 - Setup attempted with `npm install` and `npm run start`; app launch not confirmed.
-- Agent says Supabase auth, a profiles table, auth context, route guard, login/signup, profile with logout, and +100 XP on correct answers for lessons 1–5 were implemented.
-- Agent says sign-up displays an email-confirmation notice, unconfirmed login shows a warning, resend email has a 30-second countdown, and a confirmation callback attempts to create a session and navigate to the dashboard. Real Supabase behavior is untested.
-- Agent says auth errors have Portuguese messages and loading states.
-- Latest TypeScript check failed: `npx tsc --noEmit -p .` (exit 2). Earlier check exited 0.
-- Agent reports `.env` contains the Supabase project URL and key; earlier credentials were described as placeholders.
-- Agent says migrations `supabase/migrations/python_quest_schema.sql` and `supabase/migrations/email_registered_fn.sql` were saved. They define a `profiles` table with row security, a profile-creation sign-up trigger, `add_xp`, and `check_email`/`email_registered`.
-- Agent says login calls `email_registered` to distinguish “Email não cadastrado” from “Senha incorreta”; actual database changes were not applied because SQL calls returned “Database is possibly not accessible at the moment.” No changes were confirmed.
-- Agent reports installing `@supabase/supabase-js` and `react-native-url-polyfill`; installation of `@react-native-async-storage/async-storage` is not confirmed.
-- Files reported changed: `.env`, `src/lib/supabase.ts`, `src/context/AuthContext.tsx`, `src/lib/progress.ts`, `src/app/lesson.jsx`, `src/app/lesson2.jsx` through `lesson5.jsx`, `src/app/_layout.jsx`, `src/app/login.tsx`, `src/app/(tabs)/profile.jsx`, `app.json`, `src/lib/authErrors.ts`, `src/lib/authLink.ts`, `src/app/auth/callback.tsx`.
+- Earlier agent claims: Supabase auth, profiles, route guard, login/signup, profile logout, and +100 XP on correct answers for lessons 1–5. Real Supabase behavior was untested.
+- Earlier agent claims: confirmation notices, Portuguese auth errors, resend countdown, confirmation callback, and Supabase migrations. Database changes were not confirmed; latest TypeScript check failed with exit 2.
+- Latest request is to replace cloud authentication with a Python Flask or FastAPI backend and local SQLite. Agent claims `app.py` creates `database.db` at the project root, with user, email-token, and session tables; `requirements.txt` installs dependencies.
+- Agent claims registration validates matching password fields and duplicate emails, passwords use `werkzeug.security` hashes, login distinguishes missing email, incorrect password, and unconfirmed email, and confirmation tokens are stored in SQLite. Email delivery is claimed conditional on `SMTP_HOST`; otherwise the link is printed in the terminal and offered through a UI button.
+- Agent reports connecting the app to the backend and adding a start command. Files reported changed: `app.py`, `requirements.txt`, `scripts/start.js`, `metro.config.js`, `src/lib/api.ts`, `src/context/AuthContext.tsx`, `src/lib/authErrors.ts`, `src/lib/supabase.ts`, `src/lib/authLink.ts`, `supabase`, `.env`, `package.json`, `src/app/(tabs)/profile.jsx`, `src/app/login.tsx`. Implementation not functionally confirmed.
 
 ## Open bugs
 —
 
 ## Design
-- Agent describes the login/signup screen as navy and gold.
-- Agent says profile progress uses an assumed 500 XP per level.
-- Agent describes confirmation notices and error messages in Portuguese.
+- Login/signup described as navy and gold.
+- Earlier agent says profile progress assumes 500 XP per level; latest status unconfirmed.
 
 ## Structure
-- Expo Router app. Reported auth/profile paths are listed under “Claimed, not yet confirmed.”
-- Agent says lesson XP sync is in `src/lib/progress.ts` and lesson files 1–5.
-- Supabase migration files reported: `supabase/migrations/python_quest_schema.sql` and `supabase/migrations/email_registered_fn.sql`.
+- Expo Router app; reported backend entry point `app.py`, dependencies `requirements.txt`, and startup script `scripts/start.js`.
+- Earlier Supabase migration paths: `supabase/migrations/python_quest_schema.sql` and `supabase/migrations/email_registered_fn.sql`; latest agent reports changes to `supabase` but exact removal is unconfirmed.
 
 ## User preferences & rules
-- User requested real Supabase authentication and a dynamic user profile.
-- User requested Supabase client placeholders, an `AuthProvider` managing `session` and `user`, login/signup, route protection, profile data, logout, and lesson XP syncing.
-- User requested clear signup email-confirmation notices, a warning for login before confirmation, and automatic login after confirmation.
-- User requested connecting Supabase and creating an email check.
+- Latest request: remove external cloud services such as Supabase from authentication; use a locally managed SQLite database and Python backend (Flask or FastAPI), automatically creating a database file at the project root.
+- Registration must validate that the two password fields match.
+- Earlier requests: real Supabase authentication, dynamic user profile, placeholders, `AuthProvider`, login/signup, route protection, profile data, logout, lesson XP syncing, clear email-confirmation notices, warning before confirmation, and automatic login after confirmation.
